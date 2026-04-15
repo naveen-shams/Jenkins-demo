@@ -3,7 +3,6 @@ pipeline {
 
     environment {
         IMAGE_NAME = "devops-app"
-        DOCKERHUB = "naveenshams"
         CONTAINER_NAME = "devops-app"
     }
 
@@ -11,43 +10,35 @@ pipeline {
 
         stage('Clone Code') {
             steps {
-                git credentialsId: 'github-creds', 
+                git branch: 'main',
+                    credentialsId: 'github-creds',
                     url: 'https://github.com/naveen-shams/dev.git'
             }
         }
 
         stage('Build App') {
             steps {
-                echo "Installing dependencies..."
                 sh '''
-                if [ -f requirements.txt ]; then
-                    pip install -r requirements.txt
-                elif [ -f package.json ]; then
-                    npm install
-                else
-                    echo "No dependency file found"
-                fi
+                python3 -m venv venv
+                . venv/bin/activate
+                pip install -r requirements.txt
                 '''
             }
         }
 
         stage('Build Docker Image') {
             steps {
-                echo "Building Docker image..."
-                sh 'docker build -t $IMAGE_NAME .'
+                sh 'docker build -t devops-app .'
             }
         }
 
         stage('Run Container') {
             steps {
-                echo "Stopping old container if exists..."
                 sh '''
-                docker stop $CONTAINER_NAME || true
-                docker rm $CONTAINER_NAME || true
+                docker stop devops-app || true
+                docker rm devops-app || true
+                docker run -d -p 5000:5000 --name devops-app devops-app
                 '''
-
-                echo "Running new container..."
-                sh 'docker run -d -p 5000:5000 --name $CONTAINER_NAME $IMAGE_NAME'
             }
         }
     }
